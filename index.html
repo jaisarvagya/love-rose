@@ -12,7 +12,7 @@
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
   #c{position:fixed;inset:0;width:100%;height:100%;display:block}
   #vig{position:fixed;inset:0;pointer-events:none;
-    background:radial-gradient(125% 85% at 50% 40%,rgba(0,0,0,0) 38%,rgba(0,0,0,.6) 100%)}
+    background:radial-gradient(125% 85% at 50% 40%,rgba(0,0,0,0) 38%,rgba(0,0,0,.6) 100%),radial-gradient(60% 42% at 50% 40%,rgba(150,18,58,.55),rgba(0,0,0,0) 70%)}
   .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Roboto Mono",monospace}
   #title{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 10px);
     text-align:center;font-size:10px;letter-spacing:.34em;text-transform:uppercase;
@@ -92,14 +92,14 @@ function gauss(){let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*M
 
 // ---------- rose geometry ----------
 const WHORLS=[
-  {n:5,  r0:0.012, L:0.150, h0:0.320, H:0.090, W:1.30, tip:-0.020, ph:0.00, curl:0.030},
-  {n:5,  r0:0.040, L:0.230, h0:0.285, H:0.105, W:1.28, tip:-0.040, ph:0.62, curl:0.036},
-  {n:6,  r0:0.070, L:0.310, h0:0.245, H:0.115, W:1.26, tip:-0.060, ph:1.25, curl:0.042},
-  {n:6,  r0:0.100, L:0.400, h0:0.200, H:0.120, W:1.24, tip:-0.080, ph:1.90, curl:0.048},
-  {n:7,  r0:0.132, L:0.500, h0:0.155, H:0.120, W:1.22, tip:-0.100, ph:2.55, curl:0.054},
-  {n:7,  r0:0.166, L:0.600, h0:0.105, H:0.115, W:1.20, tip:-0.115, ph:3.20, curl:0.060}
+  {n:5,  r0:0.010, L:0.150, h0:0.330, H:0.090, W:0.84, tip:-0.020, ph:0.00, curl:0.030},
+  {n:5,  r0:0.034, L:0.240, h0:0.290, H:0.105, W:0.84, tip:-0.040, ph:0.62, curl:0.036},
+  {n:6,  r0:0.062, L:0.345, h0:0.248, H:0.115, W:0.84, tip:-0.060, ph:1.25, curl:0.042},
+  {n:6,  r0:0.092, L:0.460, h0:0.202, H:0.120, W:0.84, tip:-0.080, ph:1.90, curl:0.048},
+  {n:7,  r0:0.124, L:0.560, h0:0.155, H:0.120, W:0.84, tip:-0.100, ph:2.55, curl:0.054},
+  {n:7,  r0:0.158, L:0.660, h0:0.105, H:0.115, W:0.84, tip:-0.115, ph:3.20, curl:0.060}
 ];
-const PALS=[[1.00,0.70,0.82],[0.98,0.50,0.70],[0.92,0.30,0.55],[0.74,0.16,0.38],[1.00,0.90,0.95]];
+const PALS=[[1.00,0.70,0.82],[0.98,0.50,0.70],[0.92,0.30,0.55],[0.74,0.16,0.38],[1.00,0.78,0.88]];
 const GPAL=[[0.20,0.72,0.44],[0.12,0.46,0.29],[0.36,0.88,0.56]];
 const PTS=[];
 const PETALS=[];
@@ -120,7 +120,7 @@ function petalP(P,u,v){
   const r=wh.r0+L*Math.pow(u,0.92)*(1+0.16*u)+0.030*r2;
   let y=wh.h0+P.hs+wh.H*Math.sin(Math.PI*0.85*Math.min(1,u*1.02))+wh.tip*u*u;
   y+=wh.curl*v*v*wf*0.85;
-  y+=0.085*r2*(0.45+0.55*Math.cos(v*2.4+P.phi*2.0));
+  y+=0.115*r2*(0.45+0.55*Math.cos(v*2.4+P.phi*2.0));
   return [Math.cos(th)*r, y, Math.sin(th)*r];
 }
 function petalN(P,u,v){
@@ -141,12 +141,12 @@ function addP(x,y,z,th,size,alpha,ci,kind){
   PTS.push({x:x,y:y,z:z,th:th,s:size,a:alpha,ci:ci,k:kind,
     sx:0,sy:0,sz:0,dl:R()*0.62});
 }
-const K=1200;
+const K=430;
 PETALS.forEach(function(P){
   const wh=P.wh, wi=P.wi;
   const cnt=Math.max(70,Math.round(K*wh.L*(0.75+0.25*P.ls)));
   for(let i=0;i<cnt;i++){
-    const u=0.05+0.94*R();
+    const u=(R()<0.60)?(0.70+0.29*R()):(0.05+0.65*Math.pow(R(),0.75));
     const v=R()*2-1;
     const p=petalP(P,u,v);
     const size=(0.0090+R()*0.0055)*(0.92+0.34*u)*(1+0.05*wi);
@@ -158,9 +158,11 @@ PETALS.forEach(function(P){
     else if(wi===4)ci=(lr<0.62?1:0);
     else ci=(lr<0.46?0:4);
     const sh=petalN(P,u,v);
-    let al=(0.30+R()*0.34)*sh, sz=size;
-    if(u>0.88){ci=4; al=(0.55+R()*0.32)*sh; sz=size*1.10;}
-    else if(R()<0.13)ci=4; else if(R()<0.06)ci=3;
+    const gs=0.22+0.95*Math.min(1,Math.pow(u,0.9)*1.35);
+    let al=(0.45+R()*0.42)*sh*gs, sz=size;
+    if(u>0.86){ci=4; al=(0.62+R()*0.34)*sh; sz=size*1.14;}
+    else if(u>0.72){al*=(0.9+R()*0.5);}
+    else if(R()<0.10)ci=4; else if(R()<0.06)ci=3;
     addP(p[0],p[1],p[2],P.phi+v*0.9+Math.PI/2+(R()-0.5)*0.55,sz,al,ci,0);
   }
 });
@@ -373,14 +375,14 @@ function initGL(){
 const KEYS=[
  {t:0.0, d:3.8, e:0.30, ty:0.02, tx:0.00, tz:0.00},
  {t:3.0, d:3.2, e:0.34, ty:0.02, tx:0.00, tz:0.00},
- {t:6.5, d:2.18, e:0.52, ty:0.06, tx:0.00, tz:0.00},
- {t:9.5, d:2.10, e:0.54, ty:0.06, tx:0.00, tz:0.00},
+ {t:6.5, d:2.62, e:0.56, ty:0.10, tx:0.00, tz:0.00},
+ {t:9.5, d:2.52, e:0.58, ty:0.10, tx:0.00, tz:0.00},
  {t:12.5, d:1.05, e:0.20, ty:0.16, tx:0.16, tz:0.24},
  {t:14.5, d:0.26, e:0.10, ty:0.18, tx:0.20, tz:0.30},
  {t:16.5, d:0.24, e:0.10, ty:0.18, tx:0.20, tz:0.30},
- {t:19.5, d:2.15, e:0.52, ty:0.06, tx:0.00, tz:0.00},
- {t:22.5, d:2.30, e:1.34, ty:0.10, tx:0.00, tz:0.00},
- {t:60.0, d:2.10, e:1.41, ty:0.14, tx:0.00, tz:0.00}
+ {t:19.5, d:2.58, e:0.56, ty:0.10, tx:0.00, tz:0.00},
+ {t:22.5, d:3.05, e:1.34, ty:0.06, tx:0.00, tz:0.00},
+ {t:60.0, d:2.95, e:1.41, ty:0.08, tx:0.00, tz:0.00}
 ];
 const PROG_END=6.5;
 function camAt(t){
@@ -547,14 +549,15 @@ function pushTri(p1,p2,p3,col,al){
 }
 const SURF_PAL=[[0.62,0.12,0.26],[0.58,0.11,0.24],[0.54,0.10,0.22],[0.50,0.09,0.20],[0.46,0.08,0.18],[0.42,0.07,0.16]];
 PETALS.forEach(function(P){
-  const wi=P.wi, col=SURF_PAL[wi], al=0.62-0.055*wi;
+  const wi=P.wi, col=SURF_PAL[wi], al=0.85-0.06*wi;
   const NU=12,NV=5;
   for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){
     const u0=0.02+0.97*(i/NU), u1=0.02+0.97*((i+1)/NU);
     const v0=-1+2*(j/NV), v1=-1+2*((j+1)/NV);
     const p00=petalP(P,u0,v0),p10=petalP(P,u1,v0),p01=petalP(P,u0,v1),p11=petalP(P,u1,v1);
     const sh=petalN(P,(u0+u1)*0.5,0);
-    const c2=[col[0]*sh,col[1]*sh,col[2]*sh];
+    const gs=0.35+0.75*Math.min(1,(u0+u1)*0.5*2.2);
+    const c2=[col[0]*sh*gs,col[1]*sh*gs,col[2]*sh*gs];
     pushTri(p00,p10,p11,c2,al); pushTri(p00,p11,p01,c2,al);
   }
 });
