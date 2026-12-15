@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#050406">
+<title>Language of Love</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#050406;overflow:hidden;
+    -webkit-tap-highlight-color:transparent;color:#fff;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #vig{position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(125% 85% at 50% 40%,rgba(0,0,0,0) 38%,rgba(0,0,0,.6) 100%)}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Roboto Mono",monospace}
+  #title{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 10px);
+    text-align:center;font-size:10px;letter-spacing:.34em;text-transform:uppercase;
+    color:rgba(255,255,255,.34);pointer-events:none}
+  #hud{position:fixed;left:16px;top:calc(env(safe-area-inset-top,0px) + 32px);
+    pointer-events:none;line-height:1}
+  #hud .lbl{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.36)}
+  #hud .val{font-size:25px;font-weight:600;color:#fff;margin-top:5px;letter-spacing:-.02em;
+    text-shadow:0 0 18px rgba(255,120,170,.4)}
+  #hud .val i{font-style:normal;font-size:12px;font-weight:400;color:rgba(255,255,255,.3)}
+  #hud .blk+.blk{margin-top:13px}
+  #bottom{position:fixed;left:0;right:0;bottom:0;pointer-events:none}
+  #cap{text-align:center;font-size:13.5px;line-height:1.45;font-weight:600;color:#fff;
+    padding:0 24px 11px;text-shadow:0 1px 12px rgba(0,0,0,.9)}
+  #cap b{color:#ff9dc0;font-weight:600}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vig"></div>
+<div id="title" class="mono">Language of Love</div>
+<div id="hud" class="mono">
+  <div class="blk"><div class="lbl">sentences</div>
+    <div class="val"><span id="n1">0</span> <i>/ <span id="n2">0</span></i></div></div>
+  <div class="blk"><div class="lbl">languages</div>
+    <div class="val"><span id="n3">0</span> <i>/ <span id="n4">0</span></i></div></div>
+</div>
+<div id="bottom">
+  <div id="cap" class="mono">i wrote &ldquo;I love you&rdquo; <b id="wcount">0</b> times&hellip;<br>in <b id="lcount">0</b> languages</div>
+  <div id="code"><div id="tabs" class="mono"></div><pre id="lines" class="mono"></pre></div>
+</div>
+<style>
+  #code{position:relative;height:148px;margin:0 10px 10px;border-radius:10px 10px 8px 8px;
+    background:#0a0c10;border:1px solid rgba(255,255,255,.09);overflow:hidden;
+    box-shadow:0 -14px 40px rgba(0,0,0,.6)}
+  #tabs{display:flex;align-items:stretch;height:27px;border-bottom:1px solid rgba(255,255,255,.08);
+    background:#0d1016;font-size:10px;color:rgba(255,255,255,.42);white-space:nowrap;overflow:hidden}
+  #tabs span{padding:7px 9px 0;border-right:1px solid rgba(255,255,255,.06)}
+  #tabs span.on{background:#0a0c10;color:rgba(255,255,255,.8);box-shadow:inset 0 2px 0 #ff6b9d}
+  #lines{margin:0;padding:6px 8px 8px;font-size:9.5px;line-height:1.55;color:#c9d1d9;
+    height:calc(100% - 27px);overflow:hidden;white-space:pre;tab-size:2}
+  #lines .ln{color:#3d4654;display:inline-block;width:22px;text-align:right;margin-right:8px}
+  .k{color:#79c0ff}.s{color:#ffa657}.p{color:#8b949e}.c{color:#6e7681;font-style:italic}.n{color:#d2a8ff}
+  #status{position:fixed;left:14px;bottom:6px;font-size:8px;letter-spacing:.12em;color:rgba(255,255,255,.22)}
+</style>
+<script>
+'use strict';
+const LANGS = [["English", "I love you"], ["Hindi", "मैं तुमसे प्यार करता हूँ"], ["Bengali", "আমি তোমাকে ভালোবাসি"], ["Punjabi", "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ"], ["Gujarati", "હું તને પ્રેમ કરુ છું"], ["Marathi", "माझं तुझ्यावर प्रेम आहे"], ["Tamil", "நான் உன்னை காதலிக்கிறேன்"], ["Telugu", "నేను నిన్ను ప్రేమిస్తున్నాను"], ["Kannada", "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ"], ["Malayalam", "ഞാൻ നിന്നെ പ്രേമിക്കുന്നു"], ["Odia", "ମୁଁ ତୁମକୁ ଭଲ ପାଏ"], ["Assamese", "মই তোমাক ভাল পাওঁ"], ["Nepali", "म तपाईँलाई माया गर्छु"], ["Sinhala", "මම ඔයාට ආදරෙයි"], ["Urdu", "میں آپ سے محبت کرتا ہوں"], ["Bhojpuri", "हम तोहसे प्यार करेनी"], ["Maithili", "हम अहाँ स प्रेम करेछी"], ["Sanskrit", "त्वामनुरजामि"], ["Arabic", "أنا أحبك"], ["Hebrew", "אני אוהב אותך"], ["Persian", "دوست دارم"], ["Turkish", "Seni seviyorum"], ["Greek", "Σ' αγαπώ"], ["Russian", "Я тебя люблю"], ["Ukrainian", "Я тебе кохаю"], ["Belarusian", "Я цябе кахаю"], ["Bulgarian", "Обичам те"], ["Serbian", "Волим те"], ["Croatian", "Volim te"], ["Macedonian", "Те сакам"], ["Polish", "Kocham Cię"], ["Czech", "Miluji tě"], ["Slovak", "Ľúbim Ťa"], ["Slovenian", "Ljubim te"], ["Hungarian", "Szeretlek"], ["Romanian", "Te iubesc"], ["Albanian", "Të dua"], ["Lithuanian", "Aš tave myliu"], ["Latvian", "Es tevi mīlu"], ["Estonian", "Ma armastan sind"], ["Finnish", "Rakastan sinua"], ["Swedish", "Jag älskar dig"], ["Norwegian", "Jeg elsker deg"], ["Danish", "Jeg elsker dig"], ["Icelandic", "Ég elska þig"], ["Faroese", "Eg elski teg"], ["German", "Ich liebe dich"], ["Dutch", "Ik hou van je"], ["French", "Je t'aime"], ["Spanish", "Te quiero"], ["Portuguese", "Eu te amo"], ["Italian", "Ti amo"], ["Catalan", "T'estimo"], ["Galician", "Quérote"], ["Basque", "Maite zaitut"], ["Welsh", "Rwy'n dy garu di"], ["Irish", "Táim i ngrá leat"], ["Scottish Gaelic", "Tha gaol agam ort"], ["Manx", "Ta graih aym ort"], ["Cornish", "My a'th kar"], ["Breton", "Me az kar"], ["Esperanto", "Mi amas vin"], ["Latin", "Te amo"], ["Maltese", "Inħobbok"], ["Luxembourgish", "Ech hunn dech gär"], ["West Frisian", "Ik hâld fan dy"], ["Swahili", "Ninakupenda"], ["Zulu", "Ngiyakuthanda"], ["Xhosa", "Ndiyakuthanda"], ["Afrikaans", "Ek het jou lief"], ["Amharic", "አፈቅርሃለሁ"], ["Tigrinya", "ይፈትወካየ"], ["Yoruba", "Mo ní ìfẹ́ ẹ"], ["Igbo", "A hụrụ m gị n'anya"], ["Hausa", "Ina son ka"], ["Somali", "Waan ku jecelahay"], ["Malagasy", "Tiako ianao"], ["Kinyarwanda", "Ndagukunda"], ["Luganda", "Nkwagala"], ["Shona", "Ndinokuda"], ["Sesotho", "Ke a o rata"], ["Tswana", "Ke a go rata"], ["Chichewa", "Ndimakukonda"], ["Twi", "Medɔ wo"], ["Wolof", "Begg naa la"], ["Lingala", "Nalingi bino"], ["Bambara", "M'bi fe"], ["Filipino", "Mahal kita"], ["Indonesian", "Aku cinta kamu"], ["Malay", "Saya sayang kamu"], ["Javanese", "Aku seneng kowe"], ["Sundanese", "Abdi bogoh ka anjeun"], ["Vietnamese", "Anh yêu em"], ["Thai", "ฉันรักคุณ"], ["Lao", "ຂ້ອຍຮັກເຈົ້າ"], ["Khmer", "ខ្ញុំស្រលាញ់អ្នក"], ["Burmese", "ခင်ဗျားချစ်တယ်"], ["Mandarin", "我爱你"], ["Cantonese", "我愛你"], ["Japanese", "愛してる"], ["Korean", "사랑해"], ["Mongolian", "Би чамд хайртай"], ["Kazakh", "Мен сені сүйемін"], ["Uzbek", "Men seni sevaman"], ["Kyrgyz", "Мен сени сүйөм"], ["Tajik", "Ман шумор дуст медорам"], ["Turkmen", "Men seni söýýärin"], ["Azerbaijani", "Mən səni sevirəm"], ["Armenian", "Սիրում եմ քեզ"], ["Georgian", "მე შენ მიყვარხარ"], ["Pashto", "زه ستا سره مينه کوم"], ["Kurdish", "Ez te hez dikèm"], ["Tibetan", "ང་ཁྱེད་རང་ལ་དགའ་པོ་ཡོད", "nga kayrâng-la gawpo yö"], ["Yiddish", "איך האָב דיך ליב"], ["Cherokee", "ᎬᎨᏳᎢ", "Gvgeyu'i"], ["Inuktitut", "ᓇᒡᓕᒋᕙᒋᑦ", "Nagligivagit"], ["Greenlandic", "Asavakkit"], ["Maori", "Kei te aroha au ki a koe"], ["Hawaiian", "Aloha au ia ʻoe"], ["Samoan", "Ou te alofa ia te oe"], ["Tongan", "ʻOku ou ʻofa ʻia koe"], ["Fijian", "Au domoni iko"], ["Haitian Creole", "Mwen renmen w"], ["Quechua", "Munakuyki"], ["Guarani", "Rojhayhû"], ["Nahuatl", "Nimitztlazohtla"], ["Tok Pisin", "Mi lavim yu"], ["Hmong", "Kuv hlub koj"], ["Cebuano", "Gihigugma ko ikaw"], ["Ilocano", "Ayayatenka"], ["Romansh", "Jeu carezel tei"], ["Occitan", "T'aimi"], ["Sicilian", "T'amu"], ["Venetian", "Te vògio ben"], ["Sardinian", "T'amo"], ["Corsican", "Ti tengu caru"], ["Asturian", "Quiérote"], ["Aragonese", "T'aimo"], ["Papiamento", "Mi ta stimabo"], ["Jamaican", "Mi luv yuh"], ["Scots", "A love ye"], ["Old English", "Iċ lufie þē"], ["Kalmyk", "Би чамд дуртав"], ["Tatar", "Min sini yarätäm"], ["Bashkir", "мин һине яратам"], ["Chuvash", "Эпĕ сана юрататăп"], ["Ossetian", "Æз дæ уарзын"], ["Chechen", "Суна хьо дукха веза"], ["Kabyle", "Hemmeleɣ-k"], ["Bemba", "Nalikutemwa"], ["Tsonga", "Ndza ku rhandza"], ["Swazi", "Ngiyakutsandza"], ["Venda", "Ndi a ni funa"], ["Tetum", "Hau hadomi O"], ["Aymara", "Munsmawa"], ["Yucatec Maya", "In k'áatech"], ["Lakota", "Thečhíȟila"]];
+const cv = document.getElementById('c');
+const Q = new URLSearchParams(location.search);
+const FT = Q.has('t') ? parseFloat(Q.get('t')) : null;
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+let W = 0, H = 0;
+
+// ---------- tiny mat4 (column-major) ----------
+function mul(a,b){const o=new Float32Array(16);
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s;}
+  return o;}
+function persp(fovy,asp,n,f){const t=1/Math.tan(fovy/2),o=new Float32Array(16);
+  o[0]=t/asp;o[5]=t;o[10]=(f+n)/(n-f);o[11]=-1;o[14]=2*f*n/(n-f);return o;}
+function lookAt(eye,ctr,up){
+  let zx=eye[0]-ctr[0],zy=eye[1]-ctr[1],zz=eye[2]-ctr[2];
+  let l=Math.hypot(zx,zy,zz);zx/=l;zy/=l;zz/=l;
+  let xx=up[1]*zz-up[2]*zy,xy=up[2]*zx-up[0]*zz,xz=up[0]*zy-up[1]*zx;
+  l=Math.hypot(xx,xy,xz)||1;xx/=l;xy/=l;xz/=l;
+  const yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;
+  const o=new Float32Array(16);
+  o[0]=xx;o[4]=xy;o[8]=xz;o[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
+  o[1]=yx;o[5]=yy;o[9]=yz;o[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
+  o[2]=zx;o[6]=zy;o[10]=zz;o[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
+  o[3]=0;o[7]=0;o[11]=0;o[15]=1;return o;}
+const lerp=(a,b,t)=>a+(b-a)*t;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+function rnd(s){return function(){s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff;};}
+const R=rnd(20261215);
+function gauss(){let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(6.28318530718*v);}
+
+// ---------- rose geometry ----------
+const WHORLS=[
+  {n:5,  r0:0.012, L:0.150, h0:0.320, H:0.090, W:1.30, tip:-0.020, ph:0.00, curl:0.030},
+  {n:5,  r0:0.040, L:0.230, h0:0.285, H:0.105, W:1.28, tip:-0.040, ph:0.62, curl:0.036},
+  {n:6,  r0:0.070, L:0.310, h0:0.245, H:0.115, W:1.26, tip:-0.060, ph:1.25, curl:0.042},
+  {n:6,  r0:0.100, L:0.400, h0:0.200, H:0.120, W:1.24, tip:-0.080, ph:1.90, curl:0.048},
+  {n:7,  r0:0.132, L:0.500, h0:0.155, H:0.120, W:1.22, tip:-0.100, ph:2.55, curl:0.054},
+  {n:7,  r0:0.166, L:0.600, h0:0.105, H:0.115, W:1.20, tip:-0.115, ph:3.20, curl:0.060}
+];
+const PALS=[[1.00,0.70,0.82],[0.98,0.50,0.70],[0.92,0.30,0.55],[0.74,0.16,0.38],[1.00,0.90,0.95]];
+const GPAL=[[0.20,0.72,0.44],[0.12,0.46,0.29],[0.36,0.88,0.56]];
+const PTS=[];
+const PETALS=[];
+WHORLS.forEach(function(wh,wi){
+  for(let k=0;k<wh.n;k++){
+    PETALS.push({wh:wh, wi:wi,
+      phi:wh.ph+k*6.2832/wh.n+(R()-0.5)*0.07,
+      hs:(R()-0.5)*0.030, ls:1+(R()-0.5)*0.26, tl:(R()-0.5)*0.22, sk:(R()-0.5)*0.55});
+  }
+});
+function petalP(P,u,v){
+  const wh=P.wh;
+  const wf=Math.pow(u+0.09,0.45)*(1-0.26*Math.pow(u,3));
+  const half=wh.W*Math.PI/wh.n;
+  const th=P.phi+P.sk*u+v*wf*half*(1+P.tl*0.14);
+  const L=wh.L*P.ls;
+  const rim=Math.max(0,(u-0.70)/0.30), r2=rim*rim;
+  const r=wh.r0+L*Math.pow(u,0.92)*(1+0.16*u)+0.030*r2;
+  let y=wh.h0+P.hs+wh.H*Math.sin(Math.PI*0.85*Math.min(1,u*1.02))+wh.tip*u*u;
+  y+=wh.curl*v*v*wf*0.85;
+  y+=0.085*r2*(0.45+0.55*Math.cos(v*2.4+P.phi*2.0));
+  return [Math.cos(th)*r, y, Math.sin(th)*r];
+}
+function petalN(P,u,v){
+  const e=0.012;
+  const a=petalP(P,u,v);
+  const b=petalP(P,Math.min(1,u+e),v);
+  const c=petalP(P,u,Math.min(1,Math.max(-1,v+e)));
+  const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];
+  const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+  const L=Math.sqrt(nx*nx+ny*ny+nz*nz)||1; nx/=L; ny/=L; nz/=L;
+  if(ny<0){nx=-nx;ny=-ny;nz=-nz;}
+  const lx=0.62,ly=0.62,lz=0.48, ll=Math.sqrt(lx*lx+ly*ly+lz*lz);
+  const d=(nx*lx+ny*ly+nz*lz)/ll;
+  return 0.20+1.35*Math.max(0,d);
+}
+function addP(x,y,z,th,size,alpha,ci,kind){
+  PTS.push({x:x,y:y,z:z,th:th,s:size,a:alpha,ci:ci,k:kind,
+    sx:0,sy:0,sz:0,dl:R()*0.62});
+}
+const K=1200;
+PETALS.forEach(function(P){
+  const wh=P.wh, wi=P.wi;
+  const cnt=Math.max(70,Math.round(K*wh.L*(0.75+0.25*P.ls)));
+  for(let i=0;i<cnt;i++){
+    const u=0.05+0.94*R();
+    const v=R()*2-1;
+    const p=petalP(P,u,v);
+    const size=(0.0090+R()*0.0055)*(0.92+0.34*u)*(1+0.05*wi);
+    let ci;
+    const lr=R();
+    if(wi<=1)ci=(lr<0.62?3:2);
+    else if(wi===2)ci=(lr<0.5?3:2);
+    else if(wi===3)ci=(lr<0.52?2:1);
+    else if(wi===4)ci=(lr<0.62?1:0);
+    else ci=(lr<0.46?0:4);
+    const sh=petalN(P,u,v);
+    let al=(0.30+R()*0.34)*sh, sz=size;
+    if(u>0.88){ci=4; al=(0.55+R()*0.32)*sh; sz=size*1.10;}
+    else if(R()<0.13)ci=4; else if(R()<0.06)ci=3;
+    addP(p[0],p[1],p[2],P.phi+v*0.9+Math.PI/2+(R()-0.5)*0.55,sz,al,ci,0);
+  }
+});
+// petal rim highlights
+PETALS.forEach(function(P){
+  const wh=P.wh, n=Math.round(150*wh.L*3);
+  for(let i=0;i<n;i++){
+    const v=-1+2*(i/n)+(R()-0.5)*0.02;
+    const u=0.985+(R()-0.5)*0.012;
+    const p=petalP(P,u,v);
+    addP(p[0],p[1],p[2],P.phi+P.sk+v*0.9+Math.PI/2,
+         0.0082+R()*0.0034, 0.72+R()*0.28, 4, 0);
+  }
+});
+// centre bud
+for(let i=0;i<620;i++){
+  const a=R()*6.2832*3.2, h=R();
+  const r=0.012+0.030*Math.pow(h,1.4)*(0.6+0.4*R());
+  const y=0.318+0.115*h+0.012*Math.cos(a*2);
+  addP(Math.cos(a)*r, y, Math.sin(a)*r, a+Math.PI/2,
+       0.0058+R()*0.0034, 0.45+R()*0.45, R()<0.5?4:1, 0);
+}
+// stem
+for(let i=0;i<520;i++){
+  const t=i/520, y=-1.30+t*1.40;
+  const x=0.035*Math.sin((y+1.2)*1.9), z=0.022*Math.cos((y+1.2)*1.5);
+  const a=R()*6.2832, rr=0.012+R()*0.026;
+  addP(x+Math.cos(a)*rr, y, z+Math.sin(a)*rr, a+Math.PI/2,
+       0.0058+R()*0.0028, 0.34+R()*0.40, Math.floor(R()*3), 1);
+}
+// leaves
+const LEAVES=[{y:-0.40,a:0.55,L:0.36,W:0.115},{y:-0.70,a:3.30,L:0.30,W:0.100},{y:-0.96,a:5.45,L:0.26,W:0.090}];
+LEAVES.forEach(function(L){
+  const ca=Math.cos(L.a),sa=Math.sin(L.a),cnt=190;
+  for(let i=0;i<cnt;i++){
+    const u=0.06+0.94*R();
+    const v=(R()*2-1)*0.9;
+    const w=L.W*Math.sin(Math.PI*Math.pow(u,0.8));
+    const rr=0.02+L.L*u;
+    const lift=0.05*u*u;
+    addP(ca*rr-sa*w*v, L.y+lift+0.02*(R()-0.5), sa*rr+ca*w*v,
+         L.a+Math.PI/2, 0.0052+R()*0.0026, 0.30+R()*0.34, Math.floor(R()*3), 2);
+  }
+});
+// scatter origins
+PTS.forEach(function(p){
+  const r=0.9+1.5*R(), a=R()*6.2832, e=(R()*2-1);
+  p.sx=Math.cos(a)*r*0.85; p.sy=e*1.9+0.1; p.sz=Math.sin(a)*r;
+});
+const NP=PTS.length;
+const LANGS_FULL=LANGS.length;
+document.getElementById('n2').textContent=NP.toLocaleString('en-US');
+document.getElementById('n3').textContent=LANGS_FULL;
+document.getElementById('n4').textContent=LANGS_FULL;
+document.getElementById('wcount').textContent=NP.toLocaleString('en-US');
+document.getElementById('lcount').textContent=LANGS_FULL;
+
+// ---------- text atlas ----------
+const AS=2048, FS=52;
+const FONT='"Iowan Old Style","Palatino Linotype",Georgia,"Noto Serif",serif';
+const atlasCv=document.createElement('canvas');
+atlasCv.width=AS; atlasCv.height=AS;
+const ag=atlasCv.getContext('2d');
+ag.fillStyle='#fff'; ag.textBaseline='top'; ag.font=FS+'px '+FONT;
+const probe=document.createElement('canvas'); probe.width=560; probe.height=110;
+const pg=probe.getContext('2d');
+pg.fillStyle='#fff'; pg.textBaseline='top'; pg.font=FS+'px '+FONT;
+const tofuKey=(function(){
+  pg.clearRect(0,0,560,110);
+  pg.fillText('\u{10FFFD}\u{10FFFD}\u{10FFFD}\u{10FFFD}\u{10FFFD}\u{10FFFD}',4,4);
+  return pg.getImageData(0,0,560,110).data.join(',');
+})();
+function looksTofu(s){
+  pg.clearRect(0,0,560,110);
+  pg.fillText(s.slice(0,Math.min(s.length,6)),4,4);
+  return pg.getImageData(0,0,560,110).data.join(',')===tofuKey;
+}
+const SLOTS=[];
+let ax=6, ay=6, rowH=0;
+LANGS.forEach(function(L){
+  let txt=L[1];
+  if(looksTofu(txt)&&L[2]) txt=L[2];
+  const w=Math.ceil(ag.measureText(txt).width)+6, h=Math.ceil(FS*1.36);
+  if(ax+w>AS-6){ax=6;ay+=rowH+4;rowH=0;}
+  if(ay+h>AS-6){ax=6;ay=6;rowH=0;}
+  ag.fillText(txt,ax+3,ay+3);
+  SLOTS.push({x:ax,y:ay,w:w,h:h,t:txt});
+  ax+=w+6; rowH=Math.max(rowH,h);
+});
+
+// ---------- WebGL ----------
+let gl=null, isGL2=false, instExt=null;
+try{
+  gl=cv.getContext('webgl2',{antialias:false,alpha:false,depth:true,powerPreference:'high-performance'});
+  if(gl){isGL2=true;}else{
+    gl=cv.getContext('webgl',{antialias:false,alpha:false,depth:true});
+    if(gl)instExt=gl.getExtension('ANGLE_instanced_arrays');
+  }
+}catch(e){gl=null;}
+const VS=[
+'attribute vec2 a_corner;',
+'attribute vec3 a_tpos;',
+'attribute vec3 a_spos;',
+'attribute vec4 a_uv;',
+'attribute vec3 a_color;',
+'attribute vec4 a_misc;',   // size, alpha, theta, aspect
+'attribute float a_dl;',
+'uniform mat4 u_view;',
+'uniform mat4 u_proj;',
+'uniform float u_prog;',
+'uniform float u_rot;',
+'uniform float u_asp;',
+'uniform float u_pscale;',
+'varying vec2 v_uv;',
+'varying vec3 v_col;',
+'varying float v_a;',
+'void main(){',
+'  float p=clamp((u_prog-a_dl*0.55)/0.45,0.0,1.0);',
+'  p=p*p*(3.0-2.0*p);',
+'  vec3 pos=mix(a_spos,a_tpos,p);',
+'  float ca=cos(u_rot),sa=sin(u_rot);',
+'  pos=vec3(ca*pos.x-sa*pos.z,pos.y,sa*pos.x+ca*pos.z);',
+'  vec4 v4=u_view*vec4(pos,1.0);',
+'  float dist=max(0.02,-v4.z);',
+'  vec4 clip=u_proj*v4;',
+'  float th=a_misc.z+u_rot;',
+'  vec2 tv=(u_view*vec4(-sin(th),0.0,cos(th),0.0)).xy;',
+'  float ang=atan(tv.y,tv.x*u_asp);',
+'  float grow=1.0+0.75*(1.0-p);',
+'  vec2 sz=vec2(a_misc.x*a_misc.w,a_misc.x)*0.5*grow;',
+'  vec2 c=a_corner-0.5;',
+'  vec2 off=vec2(c.x*sz.x,c.y*sz.y);',
+'  float co=cos(ang),so=sin(ang);',
+'  off=vec2(co*off.x-so*off.y,so*off.x+co*off.y);',
+'  off.x/=u_asp;',
+'  clip.xy+=off*u_pscale;',
+'  gl_Position=clip;',
+'  gl_Position.z-=0.0012*gl_Position.w;',
+'  v_uv=vec2(mix(a_uv.x,a_uv.z,a_corner.x),mix(a_uv.y,a_uv.w,a_corner.y));',
+'  float dk=clamp(1.35-dist*0.11,0.30,1.15);',
+'  v_col=a_color*dk;',
+'  v_a=a_misc.y*clamp(1.6-dist*0.09,0.25,1.0)*mix(0.55,1.0,p);',
+'}'].join('\n');
+const FS2=[
+'precision mediump float;',
+'varying vec2 v_uv;',
+'varying vec3 v_col;',
+'varying float v_a;',
+'uniform sampler2D u_tex;',
+'void main(){',
+'  float a=texture2D(u_tex,v_uv).a*v_a;',
+'  if(a<0.008) discard;',
+'  gl_FragColor=vec4(v_col*a,a);',
+'}'].join('\n');
+
+let prog=null, uView=null, uProj=null, uProg=null, uRot=null, uAsp=null, uPscale=null;
+let vbo=null, cbo=null, tex=null;
+function compile(src,type){
+  const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function initGL(){
+  prog=gl.createProgram();
+  gl.attachShader(prog,compile(VS,gl.VERTEX_SHADER));
+  gl.attachShader(prog,compile(FS2,gl.FRAGMENT_SHADER));
+  gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  uView=gl.getUniformLocation(prog,'u_view');
+  uProj=gl.getUniformLocation(prog,'u_proj');
+  uProg=gl.getUniformLocation(prog,'u_prog');
+  uRot=gl.getUniformLocation(prog,'u_rot');
+  uAsp=gl.getUniformLocation(prog,'u_asp');
+  uPscale=gl.getUniformLocation(prog,'u_pscale');
+  cbo=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,cbo);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);
+  const data=new Float32Array(NP*18);
+  const pal=PALS.concat(GPAL);
+  for(let i=0;i<NP;i++){
+    const p=PTS[i], o=i*18;
+    const sl=SLOTS[i%SLOTS.length];
+    const col=(p.k===0)?PALS[p.ci]:GPAL[p.ci];
+    data[o]=p.x; data[o+1]=p.y; data[o+2]=p.z;
+    data[o+3]=p.sx; data[o+4]=p.sy; data[o+5]=p.sz;
+    data[o+6]=sl.x/AS; data[o+7]=sl.y/AS;
+    data[o+8]=(sl.x+sl.w)/AS; data[o+9]=(sl.y+sl.h)/AS;
+    data[o+10]=col[0]; data[o+11]=col[1]; data[o+12]=col[2];
+    data[o+13]=p.s; data[o+14]=p.a; data[o+15]=p.th; data[o+16]=sl.w/sl.h;
+    data[o+17]=p.dl;
+  }
+  vbo=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
+  gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+  tex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlasCv);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  gl.disable(gl.DEPTH_TEST);
+  initSurf();
+}
+
+const KEYS=[
+ {t:0.0, d:3.8, e:0.30, ty:0.02, tx:0.00, tz:0.00},
+ {t:3.0, d:3.2, e:0.34, ty:0.02, tx:0.00, tz:0.00},
+ {t:6.5, d:2.18, e:0.52, ty:0.06, tx:0.00, tz:0.00},
+ {t:9.5, d:2.10, e:0.54, ty:0.06, tx:0.00, tz:0.00},
+ {t:12.5, d:1.05, e:0.20, ty:0.16, tx:0.16, tz:0.24},
+ {t:14.5, d:0.26, e:0.10, ty:0.18, tx:0.20, tz:0.30},
+ {t:16.5, d:0.24, e:0.10, ty:0.18, tx:0.20, tz:0.30},
+ {t:19.5, d:2.15, e:0.52, ty:0.06, tx:0.00, tz:0.00},
+ {t:22.5, d:2.30, e:1.34, ty:0.10, tx:0.00, tz:0.00},
+ {t:60.0, d:2.10, e:1.41, ty:0.14, tx:0.00, tz:0.00}
+];
+const PROG_END=6.5;
+function camAt(t){
+  let i=0; while(i<KEYS.length-2&&t>KEYS[i+1].t)i++;
+  const a=KEYS[i], b=KEYS[i+1];
+  let s=(t-a.t)/Math.max(0.001,b.t-a.t); s=clamp(s,0,1);
+  s=s*s*(3-2*s);
+  return {d:Math.exp(lerp(Math.log(a.d),Math.log(b.d),s)),
+          e:lerp(a.e,b.e,s),ty:lerp(a.ty,b.ty,s),tx:lerp(a.tx,b.tx,s),tz:lerp(a.tz,b.tz,s)};
+}
+const DELAYS=new Float32Array(NP);
+for(let i=0;i<NP;i++)DELAYS[i]=PTS[i].dl;
+DELAYS.sort();
+function landedCount(prog){
+  const lim=(prog-0.45)/0.55;
+  let lo=0,hi=NP;
+  while(lo<hi){const m=(lo+hi)>>1; if(DELAYS[m]<=lim)lo=m+1; else hi=m;}
+  return lo;
+}
+function bindAll(){
+  const st=18*4;
+  gl.bindBuffer(gl.ARRAY_BUFFER,cbo);
+  const ac=gl.getAttribLocation(prog,'a_corner');
+  gl.enableVertexAttribArray(ac);
+  gl.vertexAttribPointer(ac,2,gl.FLOAT,false,0,0);
+  if(isGL2)gl.vertexAttribDivisor(ac,0); else instExt.vertexAttribDivisorANGLE(ac,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
+  const defs=[['a_tpos',3,0],['a_spos',3,3],['a_uv',4,6],['a_color',3,10],['a_misc',4,13],['a_dl',1,17]];
+  defs.forEach(function(d){
+    const loc=gl.getAttribLocation(prog,d[0]);
+    if(loc<0)return;
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc,d[1],gl.FLOAT,false,st,d[2]*4);
+    if(isGL2)gl.vertexAttribDivisor(loc,1); else instExt.vertexAttribDivisorANGLE(loc,1);
+  });
+}
+
+let CANV=cv;
+const FOV=0.92;
+function resize(){
+  const bh=document.getElementById('bottom').offsetHeight||0;
+  cv.style.height=Math.max(200,window.innerHeight-bh)+'px';
+  W=cv.clientWidth; H=cv.clientHeight;
+  cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+  if(gl)gl.viewport(0,0,cv.width,cv.height);
+}
+let shownCount=-1;
+function render(t){
+  const prg=clamp(t/PROG_END,0,1);
+  const cam=camAt(t);
+  const tgt=[cam.tx,cam.ty,cam.tz];
+  const eye=[tgt[0],tgt[1]+Math.sin(cam.e)*cam.d,tgt[2]+Math.cos(cam.e)*cam.d];
+  const view=lookAt(eye,tgt,[0,1,0]);
+  const proj=persp(FOV,W/H,0.03,60);
+  gl.clearColor(0.020,0.016,0.024,1);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  drawSurf(view,proj,t*0.085+0.4);
+  gl.useProgram(prog);
+  bindAll();
+  gl.uniformMatrix4fv(uView,false,view);
+  gl.uniformMatrix4fv(uProj,false,proj);
+  gl.uniform1f(uProg,prg);
+  gl.uniform1f(uRot,t*0.085+0.4);
+  gl.uniform1f(uAsp,W/H);
+  gl.uniform1f(uPscale,1/Math.tan(FOV/2));
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+  gl.depthMask(true);
+  if(isGL2)gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,NP);
+  else instExt.drawArraysInstancedANGLE(gl.TRIANGLE_STRIP,0,4,NP);
+  const c=landedCount(prg);
+  if(c!==shownCount){shownCount=c;document.getElementById('n1').textContent=c.toLocaleString('en-US');}
+}
+
+function render2D(t){
+  const ctx=CANV.getContext('2d');
+  const prog=clamp(t/PROG_END,0,1);
+  const cam=camAt(t);
+  const tgt=[cam.tx,cam.ty,cam.tz];
+  const eye=[tgt[0],tgt[1]+Math.sin(cam.e)*cam.d,tgt[2]+Math.cos(cam.e)*cam.d];
+  const view=lookAt(eye,tgt,[0,1,0]);
+  const f=1/Math.tan(FOV/2);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle='#050406'; ctx.fillRect(0,0,W,H);
+  const rot=t*0.085+0.4, cr=Math.cos(rot), sr=Math.sin(rot);
+  const list=[];
+  for(let i=0;i<NP;i+=3){
+    const p=PTS[i];
+    let q=clamp((prog-p.dl*0.55)/0.45,0,1); q=q*q*(3-2*q);
+    let x=lerp(p.sx,p.x,q), y=lerp(p.sy,p.y,q), z=lerp(p.sz,p.z,q);
+    const rx=cr*x-sr*z, rz=sr*x+cr*z;
+    const vx=view[0]*rx+view[4]*y+view[8]*rz+view[12];
+    const vy=view[1]*rx+view[5]*y+view[9]*rz+view[13];
+    const vz=view[2]*rx+view[6]*y+view[10]*rz+view[14];
+    if(vz>-0.05)continue;
+    const d=-vz;
+    list.push([d,(vx*f/(W/H))/d,(vy*f)/d,i]);
+  }
+  list.sort(function(a,b){return b[0]-a[0];});
+  const sl0=SLOTS;
+  for(let k=0;k<list.length;k++){
+    const d=list[k][0], sx=(list[k][1]*0.5+0.5)*W, sy=(1-(list[k][2]*0.5+0.5))*H;
+    if(sx<-60||sx>W+60||sy<-40||sy>H+40)continue;
+    const p=PTS[list[k][3]];
+    const sl=sl0[list[k][3]%sl0.length];
+    const px=p.s*f/d*(H/2)*1.0;
+    if(px<3)continue;
+    const col=(p.k===0)?PALS[p.ci]:GPAL[p.ci];
+    ctx.font=Math.max(3,px*1.35)+'px '+FONT;
+    ctx.fillStyle='rgba('+(col[0]*255|0)+','+(col[1]*255|0)+','+(col[2]*255|0)+','+
+      (p.a*clamp(1.6-d*0.09,0.25,1)*0.9).toFixed(2)+')';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(sl.t,sx,sy);
+  }
+  const c=landedCount(prog);
+  if(c!==shownCount){shownCount=c;document.getElementById('n1').textContent=c.toLocaleString('en-US');}
+}
+
+// ---------- code panel ----------
+const CODE=[];
+(function(){
+  CODE.push(['p','[']);
+  LANGS.forEach(function(L,i){
+    CODE.push(['row','  ','p','{ ','k','"lang"','p',': ','s','"'+L[0]+'"','p',', ','k','"text"','p',': ','s','"'+L[1]+'"','p',' }'+(i<LANGS.length-1?',':'')]);
+  });
+  CODE.push(['p',']']);
+  CODE.push(['p','']);
+  CODE.push(['c','// '+LANGS.length+' languages \u2192 '+NP.toLocaleString('en-US')+' sentences \u2192 one flower']);
+})();
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+const tabsEl=document.getElementById('tabs');
+['languageData.json','petalCoordinates.js','wordShaders.js'].forEach(function(n,i){
+  const s=document.createElement('span'); s.textContent=n; if(i===0)s.className='on'; tabsEl.appendChild(s);
+});
+const linesEl=document.getElementById('lines');
+function paintCode(start){
+  const rows=[];
+  for(let i=0;i<7;i++){
+    const idx=start+i; if(idx>=CODE.length)break;
+    const r=CODE[idx];
+    let html='<span class="ln">'+(idx+1)+'</span>';
+    for(let j=0;j<r.length;j+=2){
+      const cls=r[j], txt=r[j+1];
+      if(cls==='row'){html+=esc(txt);continue;}
+      html+='<span class="'+cls+'">'+esc(txt)+'</span>';
+    }
+    rows.push(html);
+  }
+  linesEl.innerHTML=rows.join('\n');
+}
+let codePos=0;
+setInterval(function(){
+  codePos=(codePos+1)%Math.max(1,CODE.length-6);
+  paintCode(codePos);
+},260);
+
+// ---------- solid rose body ----------
+const SVT=[];
+function pushTri(p1,p2,p3,col,al){
+  const v=[p1,p2,p3];
+  for(let i=0;i<3;i++)SVT.push(v[i][0],v[i][1],v[i][2],col[0],col[1],col[2],al);
+}
+const SURF_PAL=[[0.62,0.12,0.26],[0.58,0.11,0.24],[0.54,0.10,0.22],[0.50,0.09,0.20],[0.46,0.08,0.18],[0.42,0.07,0.16]];
+PETALS.forEach(function(P){
+  const wi=P.wi, col=SURF_PAL[wi], al=0.62-0.055*wi;
+  const NU=12,NV=5;
+  for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){
+    const u0=0.02+0.97*(i/NU), u1=0.02+0.97*((i+1)/NU);
+    const v0=-1+2*(j/NV), v1=-1+2*((j+1)/NV);
+    const p00=petalP(P,u0,v0),p10=petalP(P,u1,v0),p01=petalP(P,u0,v1),p11=petalP(P,u1,v1);
+    const sh=petalN(P,(u0+u1)*0.5,0);
+    const c2=[col[0]*sh,col[1]*sh,col[2]*sh];
+    pushTri(p00,p10,p11,c2,al); pushTri(p00,p11,p01,c2,al);
+  }
+});
+(function(){
+  const N=8, col=[0.16,0.54,0.31];
+  for(let i=0;i<40;i++){
+    const y0=-1.30+(i/40)*1.36, y1=-1.30+((i+1)/40)*1.36;
+    const x0=0.035*Math.sin((y0+1.2)*1.9), z0=0.022*Math.cos((y0+1.2)*1.5);
+    const x1=0.035*Math.sin((y1+1.2)*1.9), z1=0.022*Math.cos((y1+1.2)*1.5);
+    for(let k=0;k<N;k++){
+      const a0=k/N*6.2832,a1=(k+1)/N*6.2832, r=0.012;
+      const q=[x0+Math.cos(a0)*r,y0,z0+Math.sin(a0)*r];
+      const w=[x0+Math.cos(a1)*r,y0,z0+Math.sin(a1)*r];
+      const e=[x1+Math.cos(a0)*r,y1,z1+Math.sin(a0)*r];
+      const f=[x1+Math.cos(a1)*r,y1,z1+Math.sin(a1)*r];
+      pushTri(q,w,f,col,0.85); pushTri(q,f,e,col,0.85);
+    }
+  }
+})();
+LEAVES.forEach(function(L){
+  const ca=Math.cos(L.a),sa=Math.sin(L.a), col=[0.18,0.56,0.32];
+  const NU=6,NV=4;
+  function lp(u,v){const w=L.W*Math.sin(Math.PI*Math.pow(u,0.8));return [ca*(0.02+L.L*u)-sa*w*v, L.y+0.05*u*u, sa*(0.02+L.L*u)+ca*w*v];}
+  for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){
+    const p00=lp(i/NU,-1+2*j/NV),p10=lp((i+1)/NU,-1+2*j/NV),p01=lp(i/NU,-1+2*(j+1)/NV),p11=lp((i+1)/NU,-1+2*(j+1)/NV);
+    pushTri(p00,p10,p11,col,0.62); pushTri(p00,p11,p01,col,0.62);
+  }
+});
+const VSP=['attribute vec3 a_pos;','attribute vec4 a_col;','uniform mat4 u_view;','uniform mat4 u_proj;','uniform float u_rot;','varying vec4 v_c;','void main(){','  float ca=cos(u_rot),sa=sin(u_rot);','  vec3 p=vec3(ca*a_pos.x-sa*a_pos.z,a_pos.y,sa*a_pos.x+ca*a_pos.z);','  gl_Position=u_proj*u_view*vec4(p,1.0);','  v_c=a_col;','}'].join('\n');
+const FSP=['precision mediump float;','varying vec4 v_c;','void main(){gl_FragColor=vec4(v_c.rgb*v_c.a,v_c.a);}'].join('\n');
+let sProg=null,sVbo=null,sView=null,sProj=null,sRot=null,sCount=0;
+function initSurf(){
+  sProg=gl.createProgram();
+  gl.attachShader(sProg,compile(VSP,gl.VERTEX_SHADER));
+  gl.attachShader(sProg,compile(FSP,gl.FRAGMENT_SHADER));
+  gl.linkProgram(sProg);
+  if(!gl.getProgramParameter(sProg,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(sProg));
+  sView=gl.getUniformLocation(sProg,'u_view');
+  sProj=gl.getUniformLocation(sProg,'u_proj');
+  sRot=gl.getUniformLocation(sProg,'u_rot');
+  sVbo=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,sVbo);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(SVT),gl.STATIC_DRAW);
+  sCount=SVT.length/7;
+}
+function drawSurf(view,proj,rot){
+  gl.useProgram(sProg);
+  gl.uniformMatrix4fv(sView,false,view);
+  gl.uniformMatrix4fv(sProj,false,proj);
+  gl.uniform1f(sRot,rot);
+  gl.bindBuffer(gl.ARRAY_BUFFER,sVbo);
+  const ap=gl.getAttribLocation(sProg,'a_pos'), ac=gl.getAttribLocation(sProg,'a_col');
+  gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap,3,gl.FLOAT,false,28,0);
+  gl.enableVertexAttribArray(ac); gl.vertexAttribPointer(ac,4,gl.FLOAT,false,28,12);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthMask(true);
+  gl.drawArrays(gl.TRIANGLES,0,sCount);
+  gl.depthMask(false);
+}
+
+// ---------- boot ----------
+resize();
+paintCode(0);
+let useGL=!!gl;
+if(useGL){
+  try{ initGL(); bindAll(); }
+  catch(e){
+    useGL=false; window.__err=e.message;
+    const nc=cv.cloneNode(false); cv.parentNode.replaceChild(nc,cv); CANV=nc;
+  }
+}
+let t0=0;
+function frame(now){
+  if(!t0)t0=now;
+  const t=FT!==null?FT:(now-t0)/1000;
+  if(useGL)render(t); else render2D(t);
+  requestAnimationFrame(frame);
+}
+if(FT!==null){ if(useGL)render(FT); else render2D(FT); }
+else requestAnimationFrame(frame);
+window.addEventListener('resize',function(){
+  resize();
+  if(FT!==null){ if(useGL)render(FT); else render2D(FT); }
+});
+document.addEventListener('pointerdown',function(){ if(FT===null)t0=0; });
+</script>
+</body>
+</html>
