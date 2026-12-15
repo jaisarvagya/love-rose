@@ -141,7 +141,7 @@ function addP(x,y,z,th,size,alpha,ci,kind){
   PTS.push({x:x,y:y,z:z,th:th,s:size,a:alpha,ci:ci,k:kind,
     sx:0,sy:0,sz:0,dl:R()*0.62});
 }
-const K=430;
+const K=1080;
 PETALS.forEach(function(P){
   const wh=P.wh, wi=P.wi;
   const cnt=Math.max(70,Math.round(K*wh.L*(0.75+0.25*P.ls)));
@@ -149,7 +149,7 @@ PETALS.forEach(function(P){
     const u=(R()<0.60)?(0.70+0.29*R()):(0.05+0.65*Math.pow(R(),0.75));
     const v=R()*2-1;
     const p=petalP(P,u,v);
-    const size=(0.0090+R()*0.0055)*(0.92+0.34*u)*(1+0.05*wi);
+    const size=(0.0094+R()*0.0058)*(0.98+0.46*u)*(1+0.11*wi);
     let ci;
     const lr=R();
     if(wi<=1)ci=(lr<0.62?3:2);
@@ -160,7 +160,7 @@ PETALS.forEach(function(P){
     const sh=petalN(P,u,v);
     const gs=0.22+0.95*Math.min(1,Math.pow(u,0.9)*1.35);
     let al=(0.45+R()*0.42)*sh*gs, sz=size;
-    if(u>0.86){ci=4; al=(0.62+R()*0.34)*sh; sz=size*1.14;}
+    if(u>0.86){ci=4; al=(0.50+R()*0.26)*sh; sz=size*1.14;}
     else if(u>0.72){al*=(0.9+R()*0.5);}
     else if(R()<0.10)ci=4; else if(R()<0.06)ci=3;
     addP(p[0],p[1],p[2],P.phi+v*0.9+Math.PI/2+(R()-0.5)*0.55,sz,al,ci,0);
@@ -174,7 +174,7 @@ PETALS.forEach(function(P){
     const u=0.985+(R()-0.5)*0.012;
     const p=petalP(P,u,v);
     addP(p[0],p[1],p[2],P.phi+P.sk+v*0.9+Math.PI/2,
-         0.0084+R()*0.0036, 0.52+R()*0.26, 4, 0);
+         0.0084+R()*0.0036, 0.36+R()*0.20, 4, 0);
   }
 });
 // centre bud
